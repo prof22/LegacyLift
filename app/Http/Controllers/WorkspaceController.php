@@ -23,14 +23,16 @@ class WorkspaceController extends Controller
     public function index(Request $request): Response
     {
         $showArchived = $request->boolean('archived');
-        $query = Workspace::where('user_id', $request->user()->id)
-            ->where(fn ($query) => $showArchived ? $query->whereNotNull('archived_at') : $query->whereNull('archived_at'))
-            ->withCount(['records', 'fields']);
-        $totals = (clone $query)->selectRaw('COALESCE(SUM((select count(*) from workspace_records where workspace_records.workspace_id = workspaces.id)), 0) as total_records')
-            ->selectRaw('COALESCE(SUM((select count(*) from workspace_fields where workspace_fields.workspace_id = workspaces.id)), 0) as total_fields')->first();
-        $workspaces = $query
+        $baseQuery = Workspace::where('user_id', $request->user()->id)
+            ->where(fn($query) => $showArchived ? $query->whereNotNull('archived_at') : $query->whereNull('archived_at'));
+        $totals = (clone $baseQuery)
+            ->selectRaw('COALESCE(SUM((select count(*) from workspace_records where workspace_records.workspace_id = workspaces.id)), 0) as total_records')
+            ->selectRaw('COALESCE(SUM((select count(*) from workspace_fields where workspace_fields.workspace_id = workspaces.id)), 0) as total_fields')
+            ->first();
+        $workspaces = $baseQuery
+            ->withCount(['records', 'fields'])
             ->orderBy('created_at', 'desc')
-            ->paginate(15)->through(fn (Workspace $workspace) => [
+            ->paginate(15)->through(fn(Workspace $workspace) => [
                 'id' => $workspace->id,
                 'name' => $workspace->name,
                 'description' => $workspace->description,
@@ -77,7 +79,7 @@ class WorkspaceController extends Controller
         $source = $request->user()->workspaces()->with(['fields', 'records', 'relationships'])->findOrFail($id);
         $copy = DB::transaction(function () use ($source) {
             $copy = $source->replicate(['archived_at']);
-            $copy->name = $source->name.' (Copy)';
+            $copy->name = $source->name . ' (Copy)';
             $copy->archived_at = null;
             $copy->save();
             foreach ($source->fields as $field) {
@@ -130,9 +132,9 @@ class WorkspaceController extends Controller
                 'created_at' => $workspace->created_at->toDateTimeString(),
                 'source_filename' => $workspace->source_filename,
                 'imported_at' => $workspace->imports->sortByDesc('created_at')->first()?->created_at?->toDateTimeString(),
-                'fields' => $workspace->fields->sortBy('position')->values()->map(fn ($field) => ['id' => $field->id, 'key' => $field->key, 'label' => $field->label, 'data_type' => $field->data_type, 'is_required' => $field->is_required, 'is_display' => $field->is_display, 'is_auto_increment' => (bool) $field->is_auto_increment]),
+                'fields' => $workspace->fields->sortBy('position')->values()->map(fn($field) => ['id' => $field->id, 'key' => $field->key, 'label' => $field->label, 'data_type' => $field->data_type, 'is_required' => $field->is_required, 'is_display' => $field->is_display, 'is_auto_increment' => (bool) $field->is_auto_increment]),
                 'warnings' => $warnings,
-                'relationships' => $workspace->relationships->map(fn ($relationship) => [
+                'relationships' => $workspace->relationships->map(fn($relationship) => [
                     'source_key' => $relationship->source_key,
                     'target_key' => $relationship->target_key,
                     'type' => $relationship->relationship_type,
@@ -140,7 +142,7 @@ class WorkspaceController extends Controller
                 ]),
             ],
             'analytics' => $analytics,
-            'activityLogs' => $workspace->activityLogs->take(20)->map(fn ($log) => [
+            'activityLogs' => $workspace->activityLogs->take(20)->map(fn($log) => [
                 'id' => $log->id,
                 'action' => $log->action,
                 'summary' => $log->summary,
@@ -165,7 +167,7 @@ class WorkspaceController extends Controller
         $key = $baseKey;
         $counter = 2;
         while ($workspace->fields->contains('key', $key)) {
-            $key = $baseKey.'_'.$counter;
+            $key = $baseKey . '_' . $counter;
             $counter++;
         }
 
@@ -183,7 +185,7 @@ class WorkspaceController extends Controller
 
         // Ensure visible_fields preference includes the new field if already customized
         $prefs = $workspace->view_preferences ?? [];
-        if (! empty($prefs['visible_fields']) && is_array($prefs['visible_fields'])) {
+        if (!empty($prefs['visible_fields']) && is_array($prefs['visible_fields'])) {
             $prefs['visible_fields'][] = $key;
             $workspace->update(['view_preferences' => $prefs]);
         }
@@ -245,11 +247,11 @@ class WorkspaceController extends Controller
             return back()->withErrors(['expression' => $e->getMessage()]);
         }
 
-        $saveGrade = (bool) ($validated['save_grade'] ?? false) && ! empty($validated['grade_scale']);
-        $gradeKey = $targetKey.'_grade';
+        $saveGrade = (bool) ($validated['save_grade'] ?? false) && !empty($validated['grade_scale']);
+        $gradeKey = $targetKey . '_grade';
 
         DB::transaction(function () use ($workspace, $evaluator, $expression, $targetKey, $targetLabel, $saveGrade, $gradeKey, $validated) {
-            if (! $workspace->fields->contains('key', $targetKey)) {
+            if (!$workspace->fields->contains('key', $targetKey)) {
                 $nextPos = ($workspace->fields->max('position') ?? 0) + 1;
                 $workspace->fields()->create([
                     'key' => $targetKey,
@@ -261,11 +263,11 @@ class WorkspaceController extends Controller
                 ]);
             }
 
-            if ($saveGrade && ! $workspace->fields->contains('key', $gradeKey)) {
+            if ($saveGrade && !$workspace->fields->contains('key', $gradeKey)) {
                 $nextPos = ($workspace->fields()->max('position') ?? 0) + 1;
                 $workspace->fields()->create([
                     'key' => $gradeKey,
-                    'label' => $targetLabel.' Grade',
+                    'label' => $targetLabel . ' Grade',
                     'data_type' => 'text',
                     'is_required' => false,
                     'is_display' => true,
@@ -275,11 +277,11 @@ class WorkspaceController extends Controller
 
             // Ensure new fields are visible if user customized visible_fields
             $prefs = $workspace->view_preferences ?? [];
-            if (! empty($prefs['visible_fields']) && is_array($prefs['visible_fields'])) {
-                if (! in_array($targetKey, $prefs['visible_fields'], true)) {
+            if (!empty($prefs['visible_fields']) && is_array($prefs['visible_fields'])) {
+                if (!in_array($targetKey, $prefs['visible_fields'], true)) {
                     $prefs['visible_fields'][] = $targetKey;
                 }
-                if ($saveGrade && ! in_array($gradeKey, $prefs['visible_fields'], true)) {
+                if ($saveGrade && !in_array($gradeKey, $prefs['visible_fields'], true)) {
                     $prefs['visible_fields'][] = $gradeKey;
                 }
                 $workspace->update(['view_preferences' => $prefs]);
@@ -297,7 +299,7 @@ class WorkspaceController extends Controller
 
             $config = $workspace->domain_config ?? [];
             $config['formula'] = $expression;
-            if (! empty($validated['grade_scale'])) {
+            if (!empty($validated['grade_scale'])) {
                 $config['grade_scale'] = $validated['grade_scale'];
             }
             $workspace->update(['domain_config' => $config]);
@@ -330,8 +332,8 @@ class WorkspaceController extends Controller
                 'record_count' => $workspace->records->count(),
                 'field_count' => $fields->count(),
             ],
-            'fields' => $fields->map(fn ($f) => ['key' => $f->key, 'label' => $f->label, 'data_type' => $f->data_type]),
-            'records' => $workspace->records->take(200)->map(fn ($r) => ['id' => $r->id, 'data' => $r->data]),
+            'fields' => $fields->map(fn($f) => ['key' => $f->key, 'label' => $f->label, 'data_type' => $f->data_type]),
+            'records' => $workspace->records->take(200)->map(fn($r) => ['id' => $r->id, 'data' => $r->data]),
             'analytics' => $analytics,
             'generatedAt' => now()->toDateTimeString(),
         ]);
@@ -360,7 +362,7 @@ class WorkspaceController extends Controller
 
         return response()->streamDownload(function () use ($csv) {
             echo $csv;
-        }, $filename.'.csv', [
+        }, $filename . '.csv', [
             'Content-Type' => 'text/csv',
             'X-Content-Type-Options' => 'nosniff',
         ]);
@@ -380,7 +382,7 @@ class WorkspaceController extends Controller
                 'source_filename' => $workspace->source_filename,
                 'exported_at' => now()->toIso8601String(),
             ],
-            'schema' => $fields->map(fn ($f) => [
+            'schema' => $fields->map(fn($f) => [
                 'key' => $f->key,
                 'label' => $f->label,
                 'type' => $f->data_type,
@@ -392,7 +394,7 @@ class WorkspaceController extends Controller
                 'duplicate_count' => $analytics['duplicate_count'],
                 'numeric_summaries' => $analytics['numeric_summaries'],
             ],
-            'records' => $workspace->records->map(fn ($r) => [
+            'records' => $workspace->records->map(fn($r) => [
                 'id' => $r->id,
                 'data' => $r->data,
                 'created_at' => $r->created_at?->toIso8601String(),
@@ -404,7 +406,7 @@ class WorkspaceController extends Controller
 
         return response()->streamDownload(function () use ($payload) {
             echo $payload;
-        }, $filename.'.json', [
+        }, $filename . '.json', [
             'Content-Type' => 'application/json',
             'X-Content-Type-Options' => 'nosniff',
         ]);
