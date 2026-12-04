@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Review before ending a build session",
+      "description": "Ask Kiro to check the current work for incomplete requirements and unsafe spreadsheet handling.",
+      "trigger": "Stop",
+      "action": {
+        "type": "agent",
+        "prompt": "Before ending this session, summarize changed files and map completed work to .kiro/specs/legacylift/tasks.md. Identify untested behavior, security risks involving imported spreadsheet content, missing authorization, and any acceptance criteria not met. Do not claim completion without evidence. Do not modify files unless I explicitly ask."
+      },
+      "enabled": true
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Run backend tests after PHP changes",
+      "description": "Run the Laravel test suite after the agent saves PHP application, route, migration, or test files.",
+      "trigger": "PostFileSave",
+      "matcher": "^(app|routes|database|tests)/.*\\.php$",
+      "action": {
+        "type": "command",
+        "command": "php artisan test"
+      },
+      "timeout": 180,
+      "enabled": true
+    },
+    {
+      "name": "Check frontend after TypeScript changes",
+      "description": "Run the project's available frontend type and lint checks after TS/TSX changes. Adjust scripts to match package.json.",
+      "trigger": "PostFileSave",
+      "matcher": "\\.(ts|tsx)$",
+      "action": {
+        "type": "agent",
+        "prompt": "Inspect the TypeScript/TSX change you just made. Run the frontend type-check and lint commands that actually exist in package.json. Fix errors caused by this change only. Do not invent scripts or make unrelated edits. Report the commands and results."
+      },
+      "timeout": 120,
+      "enabled": true
+    }
+  ]
+}
