@@ -8,7 +8,7 @@ interface PrimaryButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 export default function PrimaryButton({
-    type = 'button',
+    type = 'submit',
     className = '',
     disabled,
     as = 'button',

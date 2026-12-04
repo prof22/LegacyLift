@@ -113,7 +113,7 @@ export default function Register() {
                         Already have an account? Sign in
                     </Link>
 
-                    <PrimaryButton className="w-full justify-center py-3 text-sm" disabled={processing}>
+                    <PrimaryButton type="submit" className="w-full justify-center py-3 text-sm" disabled={processing}>
                         {processing ? 'Creating account…' : 'Create account'}
                     </PrimaryButton>
                 </div>
